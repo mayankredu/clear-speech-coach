@@ -73,8 +73,23 @@ function list(){$('none').hidden=rows.length>0;const top=Math.max(1,...rows.map(
 caps.db.then(db=>{if(!db){$('none').textContent="Past recordings can't be shown here.";return}db.collection('sessions').orderBy('at','desc').limit(60).onSnapshot(s=>{rows=s.docs.map(d=>({...d.data(),id:d.id}));list()},()=>{$('none').hidden=false;$('none').textContent="Past recordings can't be reached right now."})});
 
 // Settings: which AI writes the feedback.
-function fields(){const v=$('s-api').value,or=v==='openrouter';$('l-url').hidden=v!=='custom';$('l-key').hidden=$('l-keep').hidden=$('l-model').hidden=or;$('l-or').hidden=$('s-signin').hidden=!or;$('s-url').value=platform.settings.url;$('s-model').value=platform.modelOf(v);if(or){$('s-or').value=platform.modelOf(v);if(!$('s-or').value)$('s-or').selectedIndex=0}else $('s-key').value=platform.keyOf(v);$('s-keep').checked=false;$('s-msg').textContent=or?(platform.keyOf(v)?'Signed in for this visit.':'Not signed in.'):''}
+const KEY={openai:['OpenAI','https://platform.openai.com/api-keys','ChatGPT Plus or Pro'],anthropic:['Anthropic','https://platform.claude.com/settings/keys','Claude Pro or Max']};
+const keyPrompt=([name,url,plan])=>`Guide me through creating an API key for ${name}. I am a beginner and may be on a phone.
+
+I need it for Clear Speech Coach, an open source app that sends my speech transcript to ${name} and shows written feedback.
+
+Give me one step at a time and wait until I say "done". Cover:
+1. Signing in at ${url}
+2. What it costs. Explain that API use is billed apart from ${plan}.
+3. Adding a small amount of credit, and setting a low monthly spending limit if the site offers one
+4. Creating a key named "Clear Speech Coach", with only the permissions it needs
+5. Copying the key and pasting it into the app: Settings, API key, Save settings
+6. How to delete the key later
+
+Never ask me to paste the key into this chat. If I do, tell me to delete it and make a new one. If a page looks different from what you expect, ask me what I see.`;
+function fields(){const v=$('s-api').value,or=v==='openrouter';$('l-url').hidden=v!=='custom';$('l-key').hidden=$('l-keep').hidden=$('l-model').hidden=or;$('l-or').hidden=$('s-signin').hidden=!or;$('keyhelp').hidden=!KEY[v];if(KEY[v])$('keypage').href=KEY[v][1];$('s-url').value=platform.settings.url;$('s-model').value=platform.modelOf(v);if(or){$('s-or').value=platform.modelOf(v);if(!$('s-or').value)$('s-or').selectedIndex=0}else $('s-key').value=platform.keyOf(v);$('s-keep').checked=false;$('s-msg').textContent=or?(platform.keyOf(v)?'Signed in for this visit.':'Not signed in.'):''}
 $('s-api').value=platform.settings.api;fields();$('s-api').onchange=fields;
 $('settings').onsubmit=e=>{e.preventDefault();const api=$('s-api').value;platform.saveSettings({api,url:$('s-url').value.trim(),model:api==='openrouter'?$('s-or').value:$('s-model').value.trim(),key:$('s-key').value.trim()},$('s-keep').checked);$('s-msg').textContent='Saved'};
+$('keyprompt').onclick=()=>navigator.clipboard.writeText(keyPrompt(KEY[$('s-api').value])).then(()=>$('s-msg').textContent='Copied. Paste it into ChatGPT, Claude or another AI chat.',()=>$('s-msg').textContent="Couldn't copy the prompt here.");
 $('forget').onclick=()=>{platform.forgetKeys();fields();$('s-msg').textContent='Keys removed from this device.'};
 platform.finishSignIn().then(async x=>{if(!x)return;$('s-api').value='openrouter';fields();say('Signed in. You can ask for feedback now.');if(!x.resume)return;for(let i=0;i<20&&!rows.length;i++)await new Promise(r=>setTimeout(r,100));const s=rows.find(r=>r.id===x.resume);if(s){await open(s);if(cur?.id===s.id&&!cur.feedback)await coach()}},e=>say(e.message));

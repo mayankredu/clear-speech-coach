@@ -32,6 +32,8 @@ Everything but the written feedback works with no account. For feedback, choose 
 | **An API key** | A key from OpenAI or Anthropic. This is billed apart from ChatGPT Plus or Claude Pro. | You, per reply |
 | **Another service** | The address of an OpenAI-compatible service, or of a local model that accepts requests from the page. | Depends |
 
+New to API keys? In **Settings**, choose OpenAI or Anthropic and tap **Copy the key help prompt**. Paste it into any AI chat for step-by-step help. Never paste the key itself into a chat.
+
 **Why no "Sign in with ChatGPT"?** OpenAI has one, but [hosted websites need its approval](https://developers.openai.com/siwc/request-client-id), and [the open source route](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) returns only to an app that runs on your own computer. A desktop version could use it.
 
 ## Privacy
