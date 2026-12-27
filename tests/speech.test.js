@@ -20,3 +20,9 @@ test('finds fillers and leaves real words alone', () => {
   assert.equal('Um, so uh the umbrella, hmm, is human'.match(UM).length, 3);
   assert.deepEqual('you know, I like it, like, basically'.match(OTHER).length, 3);
 });
+test('all page files carry one version, so a phone never mixes old and new ones', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  const found = [...html.matchAll(/(?:style\.css|plan\.js|speech\.js|platform\.js|app\.js)\?v=(\d+)/g)].map(m => m[1]);
+  assert.equal(found.length, 5);
+  assert.equal(new Set(found).size, 1);
+});
