@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Clear Speech Coach</title>
+<meta name="description" content="Record a short talk every day, count your ums, compare versions and get feedback. Free and open source.">
+<meta name="theme-color" content="#1b3d9c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<div class="bubble"><label class="soft" for="pd">Task</label> <select id="pd"></select><h1 id="talk"></h1><p id="how"></p><p class="soft" id="tip"></p><p id="goal" hidden></p></div>
+<section class="rec" aria-label="Recorder">
+<canvas id="wave" aria-hidden="true"></canvas><div id="time">0:00</div>
+<button id="go">Record</button><p id="msg" role="status">Tap Record and speak. The first time, this downloads about 50 MB, so use Wi-Fi.</p>
+<label class="f" id="pick">Use a recording from my phone<input type="file" id="file" accept="audio/*"></label>
+</section>
+<section class="card" id="res" hidden>
+<h2>How it sounded</h2><div class="nums" id="nums"></div><p id="cmp" hidden></p>
+<div class="ums"><p>Ums and uhs I heard. Play it back and correct me.</p><div class="row"><button id="less" aria-label="One fewer um">−</button><b id="ums">0</b><button id="more" aria-label="One more um">+</button></div></div>
+<p id="text"></p><p class="soft" id="also"></p><audio id="play" controls></audio>
+<div class="row" style="margin-top:12px"><button id="save">Save to phone</button></div>
+</section>
+<section class="card" id="fb" hidden><h2>Feedback</h2><div id="fbody"></div><div class="row" style="margin-top:12px"><button id="again" hidden>Ask for feedback</button><button id="copy" hidden>Copy the prompt</button></div></section>
+<section class="card next" id="nx" hidden><h2>Your next task</h2><p id="ntext"></p><div class="row" style="margin-top:14px"><button id="redo">Record another version</button></div></section>
+<section class="card"><h2>Past recordings</h2><p class="soft" id="none">Your first recording will show here.</p><div class="hist" id="hist" role="list"></div></section>
+<details class="card"><summary>Settings</summary><form id="settings">
+<p class="soft">Recording, um counting and version tracking need no key. For written feedback, your transcript and numbers go to the AI service that you choose here. The sound is not sent.</p>
+<label>AI service <select id="s-api"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI-compatible, or a local model</option></select></label>
+<label id="l-url">Address <input id="s-url" type="url" placeholder="http://localhost:11434/v1"></label>
+<label>Model <input id="s-model" autocomplete="off"></label>
+<label>API key <input id="s-key" type="password" autocomplete="off"></label>
+<label class="check"><input type="checkbox" id="s-keep"> Remember the key on this device</label>
+<div class="row"><button>Save settings</button><button type="button" id="forget">Forget key</button></div><p id="s-msg" role="status"></p></form></details>
+</main>
+<script src="model/ort.wasm.min.js"></script>
+<script src="plan.js"></script>
+<script src="speech.js"></script>
+<script src="platform.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
