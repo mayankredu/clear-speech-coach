@@ -12,8 +12,8 @@ h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:4px 0 8px;text-wrap:ba
 #go.on{border-radius:32px;background:#fff;border-color:var(--coral)}#go:disabled{opacity:.55}
 #time{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 canvas{width:100%;height:56px}
-button,label.f{font:600 16px Outfit,sans-serif;min-height:44px;padding:8px 18px;border-radius:22px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-label.f input{position:absolute;opacity:0;width:1px;height:1px}label.f:focus-within,button:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+button,label.f,a.btn{font:600 16px Outfit,sans-serif;min-height:44px;padding:8px 18px;border-radius:22px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+label.f input{position:absolute;opacity:0;width:1px;height:1px}label.f:focus-within,button:focus-visible,a.btn:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}.nums b{display:block;font-size:30px;line-height:1.1}
 @media(min-width:600px){.nums{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -24,3 +24,4 @@ mark{background:var(--coral);color:var(--ink);border-radius:6px;padding:0 4px}au
 #msg{min-height:26px}a{color:inherit}
 select{font:600 16px Outfit,sans-serif;min-height:44px;max-width:100%;padding:6px 12px;border-radius:14px;border:2px solid var(--blue);background:#fff;color:var(--ink)}#goal{background:var(--pale);border-radius:14px;padding:12px 14px;margin-top:14px}#cmp{margin-top:16px}.hist h3{font-size:18px;margin:14px 0 4px}
 summary{font-size:22px;font-weight:700;cursor:pointer}form label{display:grid;gap:4px;margin-top:14px;font-weight:600}form input:not([type=checkbox]){font:400 16px Outfit,sans-serif;min-height:44px;width:100%;padding:8px 12px;border:2px solid #7586aa;border-radius:14px}form .check{display:flex;align-items:center;gap:10px;font-weight:400}.check input{width:22px;height:22px}form .row{margin-top:16px}
+a.btn{text-decoration:none}#ask h3{font-size:18px;margin:18px 0 4px}#ask .row{margin-top:10px}#ask label{display:block;font-weight:600;margin-top:14px}textarea{font:400 16px Outfit,sans-serif;width:100%;padding:10px 12px;border:2px solid #7586aa;border-radius:14px;background:#fff;color:var(--ink)}

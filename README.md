@@ -23,18 +23,22 @@ On a phone, use the browser menu and **Add to Home screen**.
 
 ### Written feedback
 
-Everything but the written feedback works with no account. For feedback, either:
+Everything but the written feedback works with no account. For feedback, choose one:
 
-- tap **Copy the prompt** and paste it into any AI chat, or
-- open **Settings** and add your own key for Anthropic or an OpenAI-compatible service. A local model works too, if its server accepts requests from the page.
+| Way | What you need | Who pays |
+|---|---|---|
+| **Your own AI chat** | A normal ChatGPT, Claude or other account. The app copies the prompt, and you paste the reply back. | Your usual plan |
+| **Sign in with OpenRouter** | An OpenRouter account. It offers ChatGPT and Claude models. | You, per reply. The app asks for a 30-day key with a 5 USD limit. |
+| **An API key** | A key from OpenAI or Anthropic. This is billed apart from ChatGPT Plus or Claude Pro. | You, per reply |
+| **Another service** | The address of an OpenAI-compatible service, or of a local model that accepts requests from the page. | Depends |
 
-Your provider may charge for use. Set a spending limit on the key.
+**Why no "Sign in with ChatGPT"?** OpenAI has one, but [hosted websites need its approval](https://developers.openai.com/siwc/request-client-id), and [the open source route](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) returns only to an app that runs on your own computer. A desktop version could use it.
 
 ## Privacy
 
 - Recordings, transcripts and results stay in your browser's storage. There is no server and no tracking.
 - The sound is never uploaded. If you turn on AI feedback, the transcript and numbers go to the service that you chose.
-- Your key is kept for the visit only, unless you tick **Remember the key**. Don't do that on a shared device.
+- An API key is kept for the visit only, unless you tick **Remember the key**. Don't do that on a shared device. The OpenRouter key is never saved, so you sign in again after you close or reload the page.
 - The page loads its font from Google Fonts.
 - Clearing your browser data deletes your recordings. Use **Save to phone** for the ones you want to keep.
 
@@ -71,6 +75,7 @@ Open http://localhost:8000. To run the tests: `node --test tests/speech.test.js`
 - Rate your confidence before and after a talk.
 - Spot pauses that fall in the middle of a phrase.
 - Test um detection on more voices and accents.
+- A desktop version with Sign in with ChatGPT.
 - More languages and more plans.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
