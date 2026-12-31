@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Speak Up</title>
+<meta name="claude:search" content="A daily speaking coach that listens on the device. Record a short talk and see each word, the ums, repeats, pauses and pace; tap to correct it and it learns. Has sound-pair pronunciation drills and an inside view of the speech network. Cobalt blue page with a white speech bubble and a coral record button. Also called a speech coach, filler word counter or pronunciation trainer.">
+<!--pwa--><meta name="theme-color" content="#1b3d9c"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><!--/pwa-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Sections"><button data-tab="talk" aria-current="page">Practise</button><button data-tab="drill">Drills</button><button data-tab="inside">Inside</button><button data-tab="past">Progress</button></nav>
+<main>
+<div id="talk" class="tab">
+  <div class="bubble"><label class="soft" for="pd">Task</label> <select id="pd"></select><h1 id="title"></h1><p id="how"></p><p class="soft" id="tip"></p><p id="goal" hidden></p></div>
+  <section class="rec" aria-label="Recorder"><canvas id="wave" aria-hidden="true"></canvas><div id="time">0:00</div><button id="go">Record</button>
+    <p id="msg" role="status">Tap Record and speak. The first time, this downloads about 45 MB, so use Wi-Fi.</p>
+    <label class="f" id="pick">Use a recording<input type="file" id="file" accept="audio/*"></label></section>
+  <section class="card" id="res" hidden>
+    <h2>What you said</h2><p class="soft">Tap a word or an um to hear it or correct me. <mark>um</mark> is a filler. <span class="faint">Pale words</span> were hard to make out.</p>
+    <div id="text"></div>
+    <div id="tool" hidden><p id="tname"></p><div class="row" id="tbtn"></div></div>
+    <audio id="play" controls></audio>
+    <div class="nums" id="nums"></div><p id="cmp" hidden></p><div id="notes"></div>
+  </section>
+  <section class="card" id="fb" hidden><h2>Feedback</h2><div id="fbody"></div><div class="row"><button id="ask">Ask for feedback</button><button id="copy">Copy the prompt</button></div></section>
+  <section class="card next" id="nx" hidden><h2>Your next task</h2><p id="ntext"></p><div class="row"><button id="redo">Record another version</button></div></section>
+  <details class="card"><summary>My words</summary><label for="mine">Names, places and terms you say often, one a line. The listener will expect them.</label><textarea id="mine" rows="6"></textarea></details>
+</div>
+
+<div id="drill" class="tab" hidden>
+  <div class="bubble"><label class="soft" for="dset">Sounds</label> <select id="dset"></select><p class="soft say">Say</p><h1 id="dword"></h1><p id="dtip"></p></div>
+  <section class="rec" aria-label="Drill recorder"><button id="dgo" class="go">Say it</button><p id="dmsg" role="status">Tap, say the sentence, and stop. It listens for three seconds at most.</p><button id="dhear">Hear it first</button></section>
+  <section class="card" id="dres" hidden><h2 id="dhead"></h2><div id="dbars"></div><div class="row"><button id="dnext">Next word</button></div></section>
+  <section class="card"><h2>Your sounds</h2><p class="soft" id="dnone">Scores show here after your first try.</p><div id="dlist"></div><p class="soft small">The score is how strongly the listener prefers the word you meant over its near twin. On 400 test clips of clean computer voices it chose right 96% of the time. A strong accent or a noisy room can fool it, so trust a pattern, not one try.</p></section>
+</div>
+
+<div id="inside" class="tab" hidden>
+  <div class="bubble"><h1>Inside the listener</h1><p>One stretch of sound, at every stage of the network. Drag across it to see what the network was thinking at that moment.</p><label class="soft" for="ipart">Sound</label> <select id="ipart"></select></div>
+  <section class="rec"><button id="iload">Open it up</button><p id="imsg" role="status"></p></section>
+  <section class="card" id="ibox" hidden>
+    <div id="now"><p id="nowt"></p><div id="nowb"></div></div>
+    <div class="row"><button id="iplay">Play</button></div>
+    <div id="lanes" tabindex="0" aria-label="Stages of the network over time"><div id="lane"></div></div>
+  </section>
+  <section class="card"><h2>What improves, and how</h2>
+    <label for="strict">How readily it hears an um</label> <select id="strict"><option value="0.7">Strict: caught 69%, 1 false alarm in 72 clips</option><option value="0.5">Balanced: caught 80%, 1 in 20</option><option value="0.3">Keen: caught 88%, 1 in 6</option></select><p class="soft small">Measured on 430 short clips of computer voices. Real speech will differ, so correct it when it is wrong.</p>
+    <dl><dt>My words steer the search</dt><dd>While the writer compares four candidate sentences, a path that starts to spell one of your words gets a small bonus. It loses the bonus if the word doesn’t complete.</dd>
+    <dt>Your corrections test the ear</dt><dd>Every “yes”, “not an um” and “there was an um” is kept as an example. From 20 on, a copy of the ear is retrained here on three quarters of them. It takes over only if it beats the original on the rest. With computer voices it rarely did, so this is an experiment on your voice.</dd>
+    <dt>The big network stays as it is</dt><dd>Its 62 million weights are frozen here. Changing them needs a graphics card and hours of transcribed speech.</dd></dl>
+    <p id="learned" class="soft"></p><div class="row"><button id="forget">Forget my corrections</button></div></section>
+</div>
+
+<div id="past" class="tab" hidden>
+  <section class="card"><h2>Ums a minute</h2><p class="soft" id="none">Your first recording will show here.</p><div id="hist"></div></section>
+  <section class="card"><h2>Keep a copy</h2><p>Your results and corrections as a file, without the sound.</p><div class="row"><button id="export">Save my data</button></div></section>
+</div>
+</main>
+<script src="config.js"></script><script src="plan.js"></script><script src="measure.js"></script><script src="store.js"></script><script src="app.js"></script><script src="drill.js"></script><script src="inside.js"></script>
+<!--pwa--><script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script><!--/pwa-->
+</body>
+</html>

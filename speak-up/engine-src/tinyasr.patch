@@ -1,0 +1,49 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 23592e8..38655cc 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -16,6 +16,8 @@ crate-type = ["rlib", "staticlib"]
+ default = ["std"]
+ std = []
+ c-api = []
++# the speaking coach's C API (src/model/coach.rs)
++coach = ["std"]
+ 
+ [dependencies]
+ 
+diff --git a/src/model.rs b/src/model.rs
+index d9b2588..1ba8709 100644
+--- a/src/model.rs
++++ b/src/model.rs
+@@ -7,6 +7,9 @@
+ //!   carrying the attention keys/values, the nonlinear-attention input and the convolution tails between chunks,
+ //!   as icefall's `streaming_forward` and the sherpa-onnx export do.
+ 
++#[cfg(feature = "coach")]
++pub mod coach;
++
+ use alloc::borrow::Cow;
+ use alloc::collections::{BTreeMap, BTreeSet};
+ use alloc::string::String;
+@@ -1810,6 +1813,8 @@ impl Model {
+             }
+             let ls = states.as_deref_mut().map(|all| &mut all[s][..]);
+             st.forward(&mut cur, t, ls, left, masked, self.pos_dim);
++            #[cfg(feature = "coach")]
++            coach::tap(&cur, t, st.dim);
+             outs.push(copy(&cur));
+         }
+         // full-dim output: the last stack, then the extra channels of earlier, wider stacks
+diff --git a/web/wasm/Cargo.toml b/web/wasm/Cargo.toml
+index eecfad7..7355191 100644
+--- a/web/wasm/Cargo.toml
++++ b/web/wasm/Cargo.toml
+@@ -9,7 +9,7 @@ crate-type = ["cdylib"]
+ path = "src/lib.rs"
+ 
+ [dependencies]
+-tinyasr = { path = "../..", features = ["c-api"] }
++tinyasr = { path = "../..", features = ["c-api", "coach"] }
+ 
+ [profile.release]
+ opt-level = 3
