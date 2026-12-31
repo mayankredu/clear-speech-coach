@@ -94,7 +94,8 @@ async function take(blob) {
 }
 const wpm = s => Math.round(s.words.length / s.seconds * 60), rate = s => s.ums.length / s.seconds * 60;
 function show(s) {
-  $('res').hidden = $('fb').hidden = false; $('play').src = URL.createObjectURL(s.blob); $('tool').hidden = true; draw(s);
+  $('res').hidden = $('fb').hidden = false; $('play').src = URL.createObjectURL(s.blob); $('play').onloadedmetadata = e => { const p = e.target; if (p.duration === Infinity) { p.ondurationchange = () => { if (p.duration < 1e6) { p.ondurationchange = null; p.currentTime = 0; } }; p.currentTime = 1e7; } }; // recorded files carry no length until played to the end
+  $('tool').hidden = true; draw(s);
   $('fbody').textContent = ''; $('nx').hidden = true; if (s.feedback) advise(s); else $('fbody').textContent = 'Your numbers are ready. For written feedback, send the transcript to an AI.'; caps.sample.then(x => { $('ask').hidden = !x || !!s.feedback; $('copy').hidden = !!s.feedback; });
 }
 function draw(s) {
@@ -148,16 +149,19 @@ if (profiles.on) {
     return el('div', { className: 'person' }, i, here ? el('span', { className: 'soft', textContent: 'In use' }) : el('button', { textContent: 'Switch', onclick: () => profiles.use(p.id) }), ...(here ? [] : [x])); }));
   people(); $('padd').onsubmit = e => { e.preventDefault(); const n = $('pname').value.trim(); if (n) profiles.use(profiles.add(n).id); };
 }
-$('restore').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const out = t => $('rmsg').textContent = t;
-  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.sessions)) throw 0; let n = 0; const have = new Set(rows.map(r => r.id));
-    for (const s of d.sessions) if (s?.id && Array.isArray(s.words) && Array.isArray(s.ums) && Array.isArray(s.gaps) && !have.has(s.id)) { const { id, chunks, ...r } = s; await store.set('sessions/' + id, { ...r, id }); n++; }
+$('restore').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const out = t => $('rmsg').textContent = t; out('Loading');
+  try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.sessions)) throw 0; let n = 0; const all = await store.all('sessions'), have = new Set(all.map(r => r.id));
+    for (const s of d.sessions) if (s?.id && Array.isArray(s.words) && Array.isArray(s.ums) && Array.isArray(s.gaps) && !have.has(s.id)) { const { chunks, ...r } = s, sound = d.audio?.[s.id]; if (Array.isArray(sound) && sound.every(x => typeof x === 'string')) { for (let i = 0; i < sound.length; i++) await store.set(`audio/${s.id}~${i}`, { data: sound[i] }); r.chunks = sound.length; } all.push(r); n++; await store.set('sessions/' + s.id, r); }
+    // the same talk may now have two first versions: number each day's talks by date
+    for (const day of new Set(all.map(r => r.day))) for (const [i, r] of all.filter(r => r.day === day).sort((a, b) => a.at < b.at ? -1 : 1).entries()) if (r.version !== i + 1) { r.version = i + 1; await store.set('sessions/' + r.id, r); }
     for (const c of d.corrections || []) if (c?.id && typeof c.q === 'string') await store.set('ear/' + c.id, { q: c.q, y: c.y ? 1 : 0 });
     if (d.sounds && !(await store.get('settings/drill'))) await store.set('settings/drill', d.sounds);
-    if (d.words && !myWords()) { $('mine').value = String(d.words); await saveMe(); }
-    if (d.start && !rows.length) try { localStorage.setItem('start' + profiles.now.id, +d.start); } catch {}
-    lessons = null; await refresh(); out(`Added ${n} result${n === 1 ? '' : 's'}. Recordings are not in the file, so these can't be replayed.`); }
-  catch (e) { console.error(e); out("That isn't a Speak Up file."); } };
-$('export').onclick = async () => { const b = new Blob([JSON.stringify({ sessions: rows, corrections: await store.all('ear'), sounds: await store.get('settings/drill'), words: myWords(), start: day0 }, null, 1)], { type: 'application/json' }), name = `speak-up ${profiles.now.name.replace(/[^\p{L}\p{N} _-]/gu, '')}.json`, d = await caps.downloads; try { if (d) await d.save({ filename: name, data: b }); else { const a = el('a', { href: URL.createObjectURL(b), download: name }); a.click(); } $('export').textContent = 'Saved'; } catch { $('export').textContent = "Couldn't save"; } setTimeout(() => $('export').textContent = 'Save my data', 2500); };
+    if (d.words) { $('mine').value = [...new Set([...myWords().split('\n'), ...String(d.words).split('\n')].map(w => w.trim()).filter(Boolean))].join('\n'); await saveMe(); }
+    let again = false; if (+d.start && +d.start < day0) try { localStorage.setItem('start' + profiles.now.id, +d.start); again = true; } catch {}
+    lessons = null; await refresh(); out(`Added ${n} result${n === 1 ? '' : 's'}.`); if (again) setTimeout(() => location.reload(), 1500); }
+  catch (e) { console.error(e); out("That isn't a Speak Up file, or this device is out of space."); } };
+$('export').onclick = async () => { const audio = {}; for (const r of rows) if (r.chunks) { const c = []; for (let i = 0; i < r.chunks; i++) c.push((await store.get(`audio/${r.id}~${i}`))?.data); if (c.every(Boolean)) audio[r.id] = c; }
+  const b = new Blob([JSON.stringify({ sessions: rows, audio, corrections: await store.all('ear'), sounds: await store.get('settings/drill'), words: myWords(), start: day0 })], { type: 'application/json' }), name = `speak-up ${profiles.now.name.replace(/[^\p{L}\p{N} _-]/gu, '')}.json`, d = await caps.downloads; try { if (d) await d.save({ filename: name, data: b }); else { const a = el('a', { href: URL.createObjectURL(b), download: name }); a.click(); } $('export').textContent = 'Saved'; } catch { $('export').textContent = "Couldn't save"; } setTimeout(() => $('export').textContent = 'Save my data', 2500); };
 
 // ---- written feedback
 function prompt(s) { const b = before(s), ins = s.gaps.filter(g => g.inside).length; return `You are a warm, direct speaking coach. The speaker is improving clarity, structure and filler words over 28 days; this is day ${s.day}, focus: ${W[Math.floor((s.day - 1) / 7)]}. Topic: "${s.talk}" (${T[s.day - 1][1]}).
