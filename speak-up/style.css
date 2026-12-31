@@ -1,3 +1,4 @@
+@font-face{font-family:Outfit;src:url(data/outfit.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--blue:#1b3d9c;--ink:#111e3b;--soft:#37486c;--pale:#dce6ff;--coral:#ffb39e}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--blue);color:#fff;font:400 17px/1.5 Outfit,'Segoe UI',sans-serif;overflow-x:clip}
@@ -28,3 +29,4 @@ audio{width:100%;margin-top:14px}
 #lanes{overflow-x:auto;margin-top:16px;touch-action:pan-y;cursor:crosshair}#lane{position:relative}#lane canvas{display:block}#lane header{position:sticky;left:0;z-index:1;background:#fff;width:min(100%,var(--w));padding:18px 0 6px}#lane header p{font-size:15px;color:var(--soft)}#lane h3{margin:0}
 #cur{position:absolute;top:0;bottom:0;width:2px;background:#d6452b;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#whobar{margin-bottom:14px}#whobar select{border-color:#fff}.person{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;border-top:1px solid #c7d3f0}#plist{margin-top:14px}.person input,#pname{flex:1 1 9em;font:500 16px Outfit,'Segoe UI',sans-serif;min-height:44px;padding:8px 12px;border:2px solid #7586aa;border-radius:14px;background:#fff;color:var(--ink)}#padd{margin-top:18px}#padd label{font-weight:600}#rmsg{margin-top:10px}

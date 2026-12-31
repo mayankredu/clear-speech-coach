@@ -6,12 +6,12 @@
 <title>Speak Up</title>
 <meta name="claude:search" content="A daily speaking coach that listens on the device. Record a short talk and see each word, the ums, repeats, pauses and pace; tap to correct it and it learns. Has sound-pair pronunciation drills and an inside view of the speech network. Cobalt blue page with a white speech bubble and a coral record button. Also called a speech coach, filler word counter or pronunciation trainer.">
 <!--pwa--><meta name="theme-color" content="#1b3d9c"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><!--/pwa-->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav aria-label="Sections"><button data-tab="talk" aria-current="page">Practise</button><button data-tab="drill">Drills</button><button data-tab="inside">Inside</button><button data-tab="past">Progress</button></nav>
 <main>
+<p id="whobar" hidden><label for="who">Practising as</label> <select id="who"></select></p>
 <div id="talk" class="tab">
   <div class="bubble"><label class="soft" for="pd">Task</label> <select id="pd"></select><h1 id="title"></h1><p id="how"></p><p class="soft" id="tip"></p><p id="goal" hidden></p></div>
   <section class="rec" aria-label="Recorder"><canvas id="wave" aria-hidden="true"></canvas><div id="time">0:00</div><button id="go">Record</button>
@@ -54,7 +54,9 @@
 
 <div id="past" class="tab" hidden>
   <section class="card"><h2>Ums a minute</h2><p class="soft" id="none">Your first recording will show here.</p><div id="hist"></div></section>
-  <section class="card"><h2>Keep a copy</h2><p>Your results and corrections as a file, without the sound.</p><div class="row"><button id="export">Save my data</button></div></section>
+  <section class="card" id="people" hidden><h2>People on this device</h2><p>Each person has their own recordings, words, day count and corrections. Nothing leaves this device. There is no password, so anyone using this browser can open any profile.</p><div id="plist"></div>
+    <form id="padd"><label for="pname">Add a person</label><div class="row"><input id="pname" maxlength="30" autocomplete="off" placeholder="Name"><button>Add and switch</button></div></form></section>
+  <section class="card"><h2>Keep a copy</h2><p>Your results, words and corrections as a file, without the sound. Clearing this browser's data deletes everything, so save one now and then. Load it on another device to carry on there.</p><div class="row"><button id="export">Save my data</button><label class="f">Load a saved file<input type="file" id="restore" accept="application/json,.json"></label></div><p id="rmsg" role="status" class="soft"></p></section>
 </div>
 </main>
 <script src="config.js"></script><script src="plan.js"></script><script src="measure.js"></script><script src="store.js"></script><script src="app.js"></script><script src="drill.js"></script><script src="inside.js"></script>
