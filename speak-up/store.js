@@ -18,6 +18,6 @@ const store = (() => {
     async all(col) { const db = await cloud; if (db) return (await db.collection(col).get()).docs.map(d => ({ ...d.data(), id: d.id }));
       const s = await box('readonly'), r = IDBKeyRange.bound(mine + col + '/', mine + col + '/\uffff'), [k, v] = await Promise.all([wait(s.getAllKeys(r)), wait(s.getAll(r))]); return v.map((x, i) => ({ ...x, id: k[i].slice(mine.length + col.length + 1) })); },
     // Everything one profile has on this device. The first profile's data has no prefix, so it is cleared by kind.
-    async clear(id) { const s = await box('readwrite'), at = profiles.prefix(id); await Promise.all((at ? [''] : ['sessions/', 'audio/', 'ear/', 'settings/']).map(k => wait(s.delete(IDBKeyRange.bound(at + k, at + k + '\uffff'))))); },
+    async clear(id) { const s = await box('readwrite'), at = profiles.prefix(id); await Promise.all((at ? [''] : ['sessions/', 'audio/', 'ear/', 'settings/', 'voice/']).map(k => wait(s.delete(IDBKeyRange.bound(at + k, at + k + '\uffff'))))); },
   };
 })();

@@ -8,18 +8,21 @@ function tab(id) { for (const t of document.querySelectorAll('.tab')) t.hidden =
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
 
 // ---- the listener, in its own thread
-let worker, seq = 0, got = 0, ready; const waiting = new Map();
-function call(op, args = {}, move = []) { return new Promise((ok, no) => { const id = ++seq; waiting.set(id, [ok, no]); worker.postMessage({ id, op, ...args }, move); }); }
+let call, got = 0, ready;
+function thread(url, bytes) { // a worker as a function: await t(op, args)
+  const w = new Worker(url), waiting = new Map(), end = m => { for (const x of waiting.values()) x[1](Error(m)); waiting.clear(); }; let seq = 0;
+  w.onmessage = ({ data }) => { if (data.progress) return bytes(data.progress); const x = waiting.get(data.id); waiting.delete(data.id); if (x) data.error ? x[1](Error(data.error)) : x[0](data); };
+  w.onerror = e => end(e.message || 'It stopped.');
+  return Object.assign((op, args = {}) => new Promise((ok, no) => { const id = ++seq; waiting.set(id, [ok, no]); w.postMessage({ id, op, ...args }); }), { stop() { w.terminate(); end('Stopped.'); } });
+}
 function load(say) {
   const show = () => say?.(got ? `Getting the listener ready, ${Math.min(99, Math.round(got / CONFIG.bytes * 100))}%` : 'Getting the listener ready');
   const tick = setInterval(show, 300); show();
   ready ??= (async () => {
-    worker = new Worker('engine.js');
-    worker.onmessage = ({ data }) => { if (data.progress) { got += data.progress; return; } const w = waiting.get(data.id); waiting.delete(data.id); if (w) data.error ? w[1](Error(data.error)) : w[0](data); };
-    worker.onerror = e => { for (const w of waiting.values()) w[1](Error(e.message || 'The listener stopped.')); waiting.clear(); };
+    call = thread('engine.js', n => got += n);
     const r = await call('load', { home: document.baseURI, files: CONFIG.files, base64: CONFIG.base64, version: 1 });
     await relearn(); return r;
-  })().catch(e => { ready = null; worker?.terminate(); throw e; });
+  })().catch(e => { ready = null; call?.stop(); call = null; throw e; });
   return ready.finally(() => clearInterval(tick));
 }
 
@@ -34,7 +37,7 @@ async function relearn() {
 }
 async function lesson(F, a, z, y) { const D = 1024, q = Int8Array.from(F.subarray(a * D, z * D), v => Math.max(-127, Math.min(127, Math.round(v * 25)))), l = { id: Date.now().toString(36), q: b64(q), y }; lessons.push(l); await store.set('ear/' + l.id, { q: l.q, y }); clearTimeout(lesson.t); lesson.t = setTimeout(() => relearn().catch(console.error), 1200); }
 $('forget').onclick = async () => { const b = $('forget'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to forget them'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Forget my corrections'; }, 3000); return; }
-  for (const l of lessons ?? await store.all('ear')) await store.drop('ear/' + l.id); lessons = []; if (worker) await relearn(); b.textContent = 'Forgotten'; };
+  for (const l of lessons ?? await store.all('ear')) await store.drop('ear/' + l.id); lessons = []; if (call) await relearn(); b.textContent = 'Forgotten'; };
 
 // ---- the plan
 let day0; if (CONFIG.start) { const [y, m, d] = CONFIG.start.split('-'); day0 = Date.UTC(y, m - 1, d); } else { const key = 'start' + profiles.now.id; try { day0 = +localStorage.getItem(key); } catch {} const n = new Date(); if (!day0) { day0 = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); try { localStorage.setItem(key, day0); } catch {} } }
@@ -46,7 +49,7 @@ $('pd').onchange = () => { sel = +$('pd').value; task(); }; task();
 const myWords = () => $('mine').value.trim();
 const settings = store.get('settings/me').catch(() => null).then(s => { $('mine').value = s?.words ?? CONFIG.words; strict = s?.strict ?? .5; $('strict').value = strict; });
 const saveMe = () => store.set('settings/me', { words: myWords(), strict }).catch(console.error);
-$('mine').onchange = saveMe; $('strict').onchange = () => { strict = +$('strict').value; saveMe(); if (worker) relearn().catch(console.error); };
+$('mine').onchange = saveMe; $('strict').onchange = () => { strict = +$('strict').value; saveMe(); if (call) relearn().catch(console.error); };
 
 // ---- recording
 const say = t => $('msg').textContent = t; let rec = null;
@@ -83,7 +86,7 @@ async function analyse(a, m, on) {
 }
 const textOf = s => { const o = [], u = [...s.ums]; for (const w of s.words) { while (u[0] && (u[0].t + u[0].te) / 2 < w.t) { u.shift(); o.push('um,'); } o.push(w.w); } return [...o, ...u.map(() => 'um')].join(' '); };
 async function take(blob) {
-  for (const i of ['res', 'fb', 'nx']) $(i).hidden = true; $('go').disabled = $('pd').disabled = true; $('pick').hidden = true;
+  for (const i of ['res', 'fb', 'nx', 'ideal']) $(i).hidden = true; $('go').disabled = $('pd').disabled = true; $('pick').hidden = true;
   try {
     say('Measuring your pauses'); const a = await decode(blob), m = measure(a); if (!m || m.seconds < 2.5) { say('That was too short or too quiet. Try again, a little closer to the microphone.'); return; }
     await load(say); const r = await analyse(a, m, say), at = new Date().toISOString();
@@ -96,7 +99,7 @@ const wpm = s => Math.round(s.words.length / s.seconds * 60), rate = s => s.ums.
 function show(s) {
   $('res').hidden = $('fb').hidden = false; $('play').src = URL.createObjectURL(s.blob); $('play').onloadedmetadata = e => { const p = e.target; if (p.duration === Infinity) { p.ondurationchange = () => { if (p.duration < 1e6) { p.ondurationchange = null; p.currentTime = 0; } }; p.currentTime = 1e7; } }; // recorded files carry no length until played to the end
   $('tool').hidden = true; draw(s);
-  $('fbody').textContent = ''; $('nx').hidden = true; if (s.feedback) advise(s); else $('fbody').textContent = 'Your numbers are ready. For written feedback, send the transcript to an AI.'; caps.sample.then(x => { $('ask').hidden = !x || !!s.feedback; $('copy').hidden = !!s.feedback; });
+  $('fbody').textContent = ''; $('nx').hidden = true; if (s.feedback) advise(s); else $('fbody').replaceChildren(...firstThing(s).map(t => el('p', { textContent: t }))); caps.sample.then(x => { $('ask').hidden = !x || !!s.feedback; $('copy').hidden = $('paste').hidden = !!s.feedback; }); idealFor(s);
 }
 function draw(s) {
   const box = $('text'), inside = s.gaps.filter(g => g.inside), items = [...s.words.map(w => ({ k: 'w', t: w.t, x: w })), ...s.ums.map(u => ({ k: 'u', t: (u.t + u.te) / 2, x: u })), ...inside.map(g => ({ k: 'g', t: g.at + g.s / 2, x: g }))].sort((a, b) => a.t - b.t);
@@ -134,9 +137,9 @@ async function keep(s) { const b = await new Promise((r, j) => { const f = new F
 async function refresh() { try { rows = (await store.all('sessions')).sort((a, b) => a.at < b.at ? 1 : -1); } catch { $('none').textContent = "Past recordings can't be reached right now."; return; } $('none').hidden = rows.length > 0; if (!rec) task();
   const top = Math.max(1, ...rows.map(rate)); $('hist').replaceChildren(...rows.map(r => { const u = rate(r), x = el('button', { textContent: 'Delete' }); x.onclick = () => drop(r, x);
     const i = el('i', {}, el('b')); i.firstChild.style.width = u / top * 100 + '%';
-    return el('div', { className: 'sess' }, el('strong', { textContent: `Day ${r.day}: ${r.talk}, version ${r.version}` }), el('div', { className: 'bar' }, el('span', { textContent: new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) }), i, el('span', { textContent: u.toFixed(1) })), el('p', { className: 'soft', textContent: `${mmss(r.seconds)}, ${wpm(r)} words a minute${r.feedback ? `, clarity ${r.feedback.clarity} out of 5` : ''}` }), el('div', { className: 'row' }, el('button', { textContent: 'Open', onclick: () => open(r) }), x)); })); }
+    return el('div', { className: 'sess' }, el('strong', { textContent: `Day ${r.day}: ${r.talk}, version ${r.version}` }), el('div', { className: 'bar' }, el('span', { textContent: new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) }), i, el('span', { textContent: u.toFixed(1) })), el('p', { className: 'soft', textContent: `${mmss(r.seconds)}, ${wpm(r)} words a minute${r.feedback ? `, clarity ${r.feedback.clarity} out of 5` : ''}${r.said ? `, ideal said back ${Math.round(Object.values(r.said).reduce((x, y) => x + y) / Object.values(r.said).length)}%` : ''}` }), el('div', { className: 'row' }, el('button', { textContent: 'Open', onclick: () => open(r) }), x)); })); }
 async function open(r) { tab('talk'); say('Opening'); try { let b = ''; for (let i = 0; i < (r.chunks || 0); i++) b += (await store.get(`audio/${r.id}~${i}`)).data; if (!b) { say('That result has no recording on this device.'); return; } cur = { ...r, blob: new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: r.type }) }; sel = r.day - 1; $('pd').value = sel; task(); show(cur); say(''); $('res').scrollIntoView(); } catch { say("That recording couldn't be opened."); } }
-async function drop(r, b) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 3000); return; } if (cur?.id === r.id) { cur = null; for (const i of ['res', 'fb', 'nx']) $(i).hidden = true; } for (let i = 0; i < (r.chunks || 0); i++) await store.drop(`audio/${r.id}~${i}`); await store.drop('sessions/' + r.id); refresh(); }
+async function drop(r, b) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 3000); return; } if (cur?.id === r.id) { cur = null; for (const i of ['res', 'fb', 'nx', 'ideal']) $(i).hidden = true; } for (let i = 0; i < (r.chunks || 0); i++) await store.drop(`audio/${r.id}~${i}`); await store.drop('sessions/' + r.id); refresh(); }
 $('redo').onclick = () => { sel = cur.day - 1; $('pd').value = sel; task(); $('go').scrollIntoView({ block: 'center' }); $('go').focus(); say(`Ready for version ${nextVer()}. Tap Record.`); };
 // ---- people on this device
 if (profiles.on) {
@@ -171,10 +174,14 @@ The transcript is automatic and may mishear words, so never criticise odd single
 <transcript>${textOf(s).slice(0, 8000)}</transcript>
 Words they often use: ${myWords().replace(/\n/g, ', ')}.
 Reply with only JSON: {"clarity":1-5,"point_first":true or false,"point":"their main point in one plain sentence",${b ? '"change":"one or two sentences on what got better or worse since the last version",' : ''}"good":"one specific thing that worked","fix":"the single most useful change, with how","tighter":"the same talk in 3 to 5 short spoken sentences, main point first, with a closing line, using only facts they said","next":"one short exercise for the next recording, under 30 words"}. Simple words. No praise that the transcript does not support.`; }
+async function accept(s, f) { s.feedback = Object.fromEntries(['clarity', 'point_first', 'point', 'change', 'good', 'fix', 'tighter', 'next'].map(k => [k, typeof f[k] === 'boolean' || typeof f[k] === 'number' ? f[k] : String(f[k] ?? '')])); delete s.ideal; delete s.said; if (cur === s) { advise(s); idealFor(s); } await put(s); }
+$('reply').oninput = () => $('pmsg').textContent = '';
+$('use').onclick = async () => { const t = $('reply').value, a = t.indexOf('{'), z = t.lastIndexOf('}'); let f; try { f = JSON.parse(t.slice(a, z + 1).replace(/[“”]/g, '"')); } catch { try { f = JSON.parse(t.slice(a, z + 1)); } catch {} }
+  if (!f || !f.fix || !f.tighter) { $('pmsg').textContent = "That doesn't look like the AI's reply. Copy all of it, from { to }."; return; } $('reply').value = ''; await accept(cur, f); };
 async function coach() { const s = cur, x = await caps.sample; if (!s || !x) return; $('fbody').textContent = 'Thinking'; $('ask').hidden = $('copy').hidden = true;
-  try { const f = await x.json(prompt(s), { cache: false }); s.feedback = Object.fromEntries(['clarity', 'point_first', 'point', 'change', 'good', 'fix', 'tighter', 'next'].map(k => [k, typeof f[k] === 'boolean' || typeof f[k] === 'number' ? f[k] : String(f[k] ?? '')])); if (cur === s) advise(s); await put(s); }
+  try { const f = await x.json(prompt(s), { cache: false }); await accept(s, f); }
   catch (e) { if (cur !== s) return; $('fbody').textContent = e.code === 'not_granted' ? 'Feedback needs your OK to use Claude on this page.' : e.code === 'rate_limited' ? 'Claude is at its limit for now. Try again later.' : "The feedback didn't come through."; $('ask').hidden = $('copy').hidden = false; } }
 $('ask').onclick = coach; $('copy').onclick = () => navigator.clipboard.writeText(prompt(cur)).then(() => $('copy').textContent = 'Copied. Paste it into any AI chat', () => $('copy').textContent = "Couldn't copy here");
-function advise(s) { const f = s.feedback, d = el('dl'); for (const [k, v] of [['Clarity', f.clarity + ' out of 5'], ['Main point', (f.point_first ? 'You said it first: ' : 'It came late: ') + f.point], ...(f.change ? [['Since the last version', f.change]] : []), ['What worked', f.good], ['Change this', f.fix], ['A tighter version', f.tighter]]) d.append(el('dt', { textContent: k }), el('dd', { textContent: v })); $('fbody').replaceChildren(d); $('ask').hidden = $('copy').hidden = true; $('nx').hidden = false; $('ntext').textContent = f.next; }
+function advise(s) { const f = s.feedback, d = el('dl'); for (const [k, v] of [['Clarity', f.clarity + ' out of 5'], ['Main point', (f.point_first ? 'You said it first: ' : 'It came late: ') + f.point], ...(f.change ? [['Since the last version', f.change]] : []), ['What worked', f.good], ['Change this', f.fix], ['A tighter version', f.tighter]]) d.append(el('dt', { textContent: k }), el('dd', { textContent: v })); $('fbody').replaceChildren(d); $('ask').hidden = $('copy').hidden = $('paste').hidden = true; $('nx').hidden = false; $('ntext').textContent = f.next; }
 say(`Tap Record and speak. The first time, this downloads about ${Math.round(CONFIG.bytes / 1e6)} MB, so use Wi-Fi.`);
 refresh();

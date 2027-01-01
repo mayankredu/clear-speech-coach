@@ -1,6 +1,6 @@
 // Pauses, pace and pitch, measured from the sound itself, and the words lined up with them.
-async function decode(blob) { const c = new (window.AudioContext || webkitAudioContext)(); const b = await c.decodeAudioData(await blob.arrayBuffer()); c.close();
-  const o = new OfflineAudioContext(1, Math.ceil(b.duration * 16000), 16000), s = o.createBufferSource(); s.buffer = b; s.connect(o.destination); s.start(); return (await o.startRendering()).getChannelData(0); }
+async function decode(blob, rate = 16000) { const c = new (window.AudioContext || webkitAudioContext)(); const b = await c.decodeAudioData(await blob.arrayBuffer()); c.close();
+  const o = new OfflineAudioContext(1, Math.ceil(b.duration * rate), rate), s = o.createBufferSource(); s.buffer = b; s.connect(o.destination); s.start(); return (await o.startRendering()).getChannelData(0); }
 // The share of a stretch that carries a voice's pitch.
 function voiced(a,s,e){let n=0,v=0;for(let i=s;i<e;i++){const p=i*160;if(p+870>a.length)break;n++;let e0=0,best=0;for(let j=0;j<640;j+=2)e0+=a[p+j]**2;for(let L=40;L<230;L++){let c=0,k=0;for(let j=0;j<640;j+=2){c+=a[p+j]*a[p+j+L];k+=a[p+j+L]**2}best=Math.max(best,c/(Math.sqrt(e0*k)||1))}if(best>.7)v++}return n?v/n:0}
 // The method of the Speaking recorder: 10 ms steps, times in steps.

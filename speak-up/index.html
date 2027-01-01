@@ -24,7 +24,14 @@
     <audio id="play" controls></audio>
     <div class="nums" id="nums"></div><p id="cmp" hidden></p><div id="notes"></div>
   </section>
-  <section class="card" id="fb" hidden><h2>Feedback</h2><div id="fbody"></div><div class="row"><button id="ask">Ask for feedback</button><button id="copy">Copy the prompt</button></div></section>
+  <section class="card" id="fb" hidden><h2>Feedback</h2><div id="fbody"></div><div class="row"><button id="ask">Ask for feedback</button><button id="copy">Copy the prompt</button></div>
+    <details id="paste" hidden><summary>Paste the AI's reply</summary><label for="reply">Copy the whole reply and paste it here. It stays on this device.</label><textarea id="reply" rows="4"></textarea><div class="row"><button id="use">Use it</button></div><p id="pmsg" role="status"></p></details></section>
+  <section class="card" id="ideal" hidden><h2>The ideal version, in your voice</h2><p>Hear how this talk could sound when you say it well. Then say it back, one sentence at a time.</p>
+    <label for="itext" class="soft" id="ifrom"></label><textarea id="itext" rows="6" aria-label="The ideal version"></textarea>
+    <div id="vask"><p>First, record one sentence so it can copy your voice. Say it the way you want to sound, because it also copies your tone and pace. Record only yourself.</p><p class="quote" id="vline"></p><div class="row"><button id="vrec">Record my voice</button></div></div>
+    <div id="vgo" hidden><div class="row"><button id="vsay" class="main">Say it in my voice</button><button id="vall" hidden>Play all</button></div><p class="soft small">The first time, this downloads about 112 MB, so use Wi-Fi. It works on your phone, so each sentence takes a while.</p></div>
+    <p id="imsg2" role="status"></p><div id="lines"></div>
+    <div class="row"><button id="vdrop" hidden>Delete my voice clip</button></div><p class="soft small">This is a computer copy of your voice. It can slip on names and may not match your accent.</p></section>
   <section class="card next" id="nx" hidden><h2>Your next task</h2><p id="ntext"></p><div class="row"><button id="redo">Record another version</button></div></section>
   <details class="card"><summary>My words</summary><label for="mine">Names, places and terms you say often, one a line. The listener will expect them.</label><textarea id="mine" rows="6"></textarea></details>
 </div>
@@ -59,7 +66,8 @@
   <section class="card"><h2>Keep a copy</h2><p>Your recordings, results, words and corrections as one file. Clearing this browser's data deletes everything, so save one now and then. Load it on another device to carry on there.</p><div class="row"><button id="export">Save my data</button><label class="f">Load a saved file<input type="file" id="restore" accept="application/json,.json"></label></div><p id="rmsg" role="status" class="soft"></p></section>
 </div>
 </main>
-<script src="config.js"></script><script src="plan.js"></script><script src="measure.js"></script><script src="store.js"></script><script src="app.js"></script><script src="drill.js"></script><script src="inside.js"></script>
-<!--pwa--><script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script><!--/pwa-->
+<script src="config.js"></script><script src="plan.js"></script><script src="measure.js"></script><script src="store.js"></script><script src="app.js"></script><script src="ideal.js"></script><script src="drill.js"></script><script src="inside.js"></script>
+<!--pwa--><script>let touched = false; for (const t of ["pointerdown", "keydown", "change"]) addEventListener(t, () => touched = true, { capture: true, once: true });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => { if (!crossOriginIsolated && !sessionStorage.sped) setTimeout(() => { if (!touched) { sessionStorage.sped = 1; location.reload(); } }, 300); }).catch(() => {}); // the worker adds the headers that let the voice use more than one core</script><!--/pwa-->
 </body>
 </html>
